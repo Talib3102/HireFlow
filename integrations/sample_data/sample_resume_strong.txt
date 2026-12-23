@@ -1,0 +1,23 @@
+Aarav Sharma
+Email: aarav.sharma@example.com | Phone: +91 98111 44556
+GitHub: github.com/aarav-ai-demos
+
+SUMMARY
+Final-year B.Tech student focused on practical AI agent engineering, workflow automation, and full-stack Python/JavaScript prototypes.
+
+TECHNICAL SKILLS
+Python, FastAPI, JavaScript, HTML, CSS, Prompt Engineering, LLMs, Groq, Structured JSON, REST APIs, Webhooks, n8n, Zapier, Google Sheets, CRM Integration, Git, Testing / Pytest, WhatsApp Cloud API
+
+PROJECTS
+1. HireFlow AI — Lead Qualifier Chatbot & Resume Screener (Live Prototype)
+- Built a FastAPI + Vanilla JavaScript web app using Groq LLM with strict Pydantic JSON validation and automated retry/repair logic.
+- Added multi-turn conversation memory to extract BANT fields and score inbound leads Hot/Warm/Cold.
+- Connected webhook payloads to Google Sheets (Apps Script) and an n8n workflow routing Hot leads to WhatsApp Cloud API.
+- Tested 7 edge cases including prompt injection, empty messages, malformed JSON, and CSV formula injection.
+
+2. Recruitment Tracker Automation
+- Built an automated pipeline syncing screened candidate summaries from webhooks into Google Sheets and email alerts.
+
+EXPERIENCE
+Software & AI Intern — 4 months experience
+- Developed REST API endpoints in FastAPI and automated daily reporting pipelines with Python and n8n webhooks.

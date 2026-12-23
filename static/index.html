@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HireFlow AI — Lead Qualifier & Resume Screener Agent</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">HF</div>
+        <div>
+          <h1>HireFlow AI</h1>
+          <p class="subtitle">Staffing Automation &bull; Lead Qualifier + Resume Screener</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Primary views">
+        <button class="tab-btn active" data-tab="lead" role="tab" aria-selected="true">Lead Qualifier</button>
+        <button class="tab-btn" data-tab="resume" role="tab" aria-selected="false">Resume Screener</button>
+        <button class="tab-btn" data-tab="crm" role="tab" aria-selected="false">CRM &amp; Webhooks</button>
+        <button class="tab-btn" data-tab="prompts" role="tab" aria-selected="false">Prompts &amp; Evals</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="engineBadge" class="badge badge-demo" title="Click Settings to configure Groq API key">
+          <span class="dot"></span>
+          <span id="engineBadgeText">Demo Mode</span>
+        </span>
+        <button id="openSettingsBtn" class="btn btn-secondary btn-sm">Settings</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- TAB 1: LEAD QUALIFIER -->
+      <section id="tab-lead" class="tab-panel active">
+        <div class="split-grid">
+          <!-- Chat Column -->
+          <div class="card chat-card">
+            <div class="card-header">
+              <div>
+                <h2>Aria &mdash; AI Lead Qualifier</h2>
+                <p class="muted">Multi-turn memory &bull; BANT scoring &bull; Auto-logs to CRM &amp; Webhook</p>
+              </div>
+              <button id="resetChatBtn" class="btn btn-ghost btn-sm">New Lead Chat</button>
+            </div>
+
+            <div class="quick-prompts">
+              <span class="qp-label">Quick demo:</span>
+              <button class="chip-btn" data-lead-demo="hot">Hot B2B Lead</button>
+              <button class="chip-btn" data-lead-demo="warm">Warm Lead</button>
+              <button class="chip-btn" data-lead-demo="cold">Cold Lead</button>
+              <button class="chip-btn chip-danger" data-lead-demo="injection">Injection Test</button>
+            </div>
+
+            <div id="chatMessages" class="chat-messages">
+              <div class="msg msg-assistant">
+                <div class="msg-meta">Aria &bull; Staffing AI Agent</div>
+                <div class="msg-bubble">
+                  Hi! I'm Aria, the AI Lead Qualification assistant. Tell me what roles or staffing automation workflow you're looking for, and I'll help qualify your request in 2&ndash;3 quick questions.
+                </div>
+              </div>
+            </div>
+
+            <form id="chatForm" class="chat-input-bar">
+              <input
+                id="chatInput"
+                type="text"
+                placeholder="Type a lead message (e.g., 'I'm Priya from FinEdge, need 10 developers this month...')"
+                autocomplete="off"
+                required
+              />
+              <button id="chatSendBtn" type="submit" class="btn btn-primary">Send</button>
+            </form>
+          </div>
+
+          <!-- Live Lead Intelligence Column -->
+          <div class="card inspector-card">
+            <div class="card-header">
+              <h2>Structured Lead Intelligence</h2>
+              <span id="leadEngineMeta" class="tiny-meta">Waiting for turn 1</span>
+            </div>
+
+            <div id="leadEmptyState" class="empty-state">
+              <p>Start chatting or click a <strong>Quick demo</strong> chip to watch live JSON extraction, BANT scoring, CRM auto-logging, and WhatsApp drafting.</p>
+            </div>
+
+            <div id="leadResultView" class="hidden">
+              <div class="score-hero">
+                <div>
+                  <span class="field-label">Lead Score</span>
+                  <div class="score-number"><span id="leadScoreVal">0</span><small>/100</small></div>
+                </div>
+                <div class="score-hero-right">
+                  <span id="leadTierBadge" class="tier-badge tier-cold">Cold</span>
+                  <span id="leadCrmTag" class="tiny-tag">Not logged yet</span>
+                </div>
+              </div>
+              <div class="progress-track">
+                <div id="leadScoreBar" class="progress-fill" style="width: 0%"></div>
+              </div>
+
+              <div id="leadWarnings" class="alert-box hidden"></div>
+
+              <p id="leadReasoning" class="reasoning-text"></p>
+
+              <div class="section-block">
+                <h3>BANT Score Breakdown</h3>
+                <div id="leadBreakdown" class="breakdown-grid"></div>
+              </div>
+
+              <div class="section-block">
+                <h3>Extracted CRM Fields</h3>
+                <div id="leadFields" class="kv-grid"></div>
+              </div>
+
+              <div class="section-block">
+                <div class="section-row">
+                  <h3>Recommended Action &amp; WhatsApp Draft</h3>
+                  <button id="copyLeadWaBtn" class="btn btn-ghost btn-xs">Copy Message</button>
+                </div>
+                <div id="leadNextAction" class="next-action-pill"></div>
+                <div id="leadWaDraft" class="wa-preview"></div>
+              </div>
+
+              <details class="raw-json-box">
+                <summary>View Raw Structured JSON Output</summary>
+                <pre id="leadRawJson"></pre>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: RESUME SCREENER -->
+      <section id="tab-resume" class="tab-panel">
+        <div class="split-grid">
+          <!-- Input Column -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>AI Resume Screener</h2>
+                <p class="muted">Upload PDF / DOCX / TXT or paste text &bull; Strict JD scoring &amp; guardrails</p>
+              </div>
+            </div>
+
+            <div class="quick-prompts">
+              <span class="qp-label">Load sample:</span>
+              <button class="chip-btn" id="loadStrongResumeBtn">Strong Match</button>
+              <button class="chip-btn" id="loadWeakResumeBtn">Weak Match</button>
+              <button class="chip-btn chip-danger" id="loadInjResumeBtn">Injection Attack</button>
+            </div>
+
+            <form id="resumeForm" class="stack-form">
+              <div class="form-row-2">
+                <label>
+                  <span>Job Title</span>
+                  <input id="jobTitleInput" type="text" value="AI Agent Intern — Staffing Automation" required />
+                </label>
+                <label>
+                  <span>Candidate Name (optional)</span>
+                  <input id="candidateNameInput" type="text" placeholder="Auto-detected from resume" />
+                </label>
+              </div>
+
+              <label>
+                <span>Job Description</span>
+                <textarea id="jdInput" rows="5" required placeholder="Paste the target Job Description..."></textarea>
+              </label>
+
+              <div class="upload-zone" id="uploadZone">
+                <input id="resumeFileInput" type="file" accept=".pdf,.docx,.txt" />
+                <div class="upload-text">
+                  <strong id="uploadFileName">Drop or click to upload Resume (.pdf, .docx, .txt)</strong>
+                  <span class="muted">Parsed locally via pypdf &amp; native XML parser (no external upload)</span>
+                </div>
+                <button id="clearFileBtn" type="button" class="btn btn-ghost btn-xs hidden">Remove</button>
+              </div>
+
+              <label>
+                <span>Or Paste Resume Text</span>
+                <textarea id="resumeTextInput" rows="6" placeholder="Paste candidate resume text here..."></textarea>
+              </label>
+
+              <div class="form-actions">
+                <button id="screenBtn" type="submit" class="btn btn-primary btn-block">Screen Resume &amp; Log to CRM</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Screening Output Column -->
+          <div class="card inspector-card">
+            <div class="card-header">
+              <h2>Screening Report</h2>
+              <span id="resumeEngineMeta" class="tiny-meta">Ready to evaluate</span>
+            </div>
+
+            <div id="resumeEmptyState" class="empty-state">
+              <p>Click <strong>Strong Match</strong>, <strong>Weak Match</strong>, or <strong>Injection Attack</strong> and hit <strong>Screen Resume</strong> to see structured scoring, skill gaps, red flags, and tailored interview questions.</p>
+            </div>
+
+            <div id="resumeResultView" class="hidden">
+              <div class="score-hero">
+                <div>
+                  <span class="field-label" id="resCandName">Candidate</span>
+                  <div class="score-number"><span id="resScoreVal">0</span><small>/100</small></div>
+                </div>
+                <div class="score-hero-right">
+                  <span id="resDecisionBadge" class="tier-badge tier-cold">Reject</span>
+                  <span id="resCrmTag" class="tiny-tag">Logged</span>
+                </div>
+              </div>
+              <div class="progress-track">
+                <div id="resScoreBar" class="progress-fill" style="width: 0%"></div>
+              </div>
+
+              <div id="resWarnings" class="alert-box hidden"></div>
+
+              <p id="resSummary" class="reasoning-text"></p>
+              <p id="resExp" class="tiny-meta-line"></p>
+
+              <div class="section-block">
+                <h3>Matched Skills</h3>
+                <div id="resMatchedSkills" class="skill-chips"></div>
+              </div>
+
+              <div class="section-block">
+                <h3>Missing / Gap Skills</h3>
+                <div id="resMissingSkills" class="skill-chips"></div>
+              </div>
+
+              <div id="resRedFlagsBlock" class="section-block hidden">
+                <h3 class="danger-heading">Red Flags</h3>
+                <ul id="resRedFlags" class="flag-list"></ul>
+              </div>
+
+              <div class="section-block">
+                <h3>Tailored Interview Questions</h3>
+                <ol id="resQuestions" class="question-list"></ol>
+              </div>
+
+              <div class="section-block">
+                <div class="section-row">
+                  <h3>WhatsApp Outreach Draft</h3>
+                  <button id="copyResWaBtn" class="btn btn-ghost btn-xs">Copy Message</button>
+                </div>
+                <div id="resWaDraft" class="wa-preview"></div>
+              </div>
+
+              <details class="raw-json-box">
+                <summary>View Raw Structured JSON Output</summary>
+                <pre id="resRawJson"></pre>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CRM & WEBHOOKS -->
+      <section id="tab-crm" class="tab-panel">
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Leads Logged</span>
+            <strong id="kpiTotalLeads">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Hot Leads (&ge;70)</span>
+            <strong id="kpiHotLeads" class="text-hot">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Resumes Screened</span>
+            <strong id="kpiTotalCands">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Shortlisted</span>
+            <strong id="kpiShortlisted" class="text-shortlist">0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header wrap-header">
+            <div class="subtab-bar">
+              <button class="subtab-btn active" data-subtab="leads">Leads CRM</button>
+              <button class="subtab-btn" data-subtab="candidates">Candidates CRM</button>
+              <button class="subtab-btn" data-subtab="webhooks">Webhooks &amp; n8n / Sheets</button>
+            </div>
+            <div class="btn-group">
+              <a href="/api/crm/export/leads.csv" class="btn btn-secondary btn-sm" download>Export Leads CSV</a>
+              <a href="/api/crm/export/candidates.csv" class="btn btn-secondary btn-sm" download>Export Candidates CSV</a>
+              <button id="seedCrmBtn" class="btn btn-ghost btn-sm">Load Sample Data</button>
+              <button id="clearCrmBtn" class="btn btn-ghost btn-sm danger-text">Clear</button>
+            </div>
+          </div>
+
+          <!-- Subtab: Leads -->
+          <div id="subtab-leads" class="subtab-panel active">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Lead</th>
+                    <th>Need / Role</th>
+                    <th>Volume</th>
+                    <th>Budget</th>
+                    <th>Timeline</th>
+                    <th>Score</th>
+                    <th>Tier</th>
+                    <th>Engine</th>
+                  </tr>
+                </thead>
+                <tbody id="leadsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab: Candidates -->
+          <div id="subtab-candidates" class="subtab-panel">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Candidate</th>
+                    <th>Role</th>
+                    <th>Score</th>
+                    <th>Decision</th>
+                    <th>Matched Skills</th>
+                    <th>Flags</th>
+                    <th>Source</th>
+                  </tr>
+                </thead>
+                <tbody id="candsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab: Webhooks & Integrations -->
+          <div id="subtab-webhooks" class="subtab-panel">
+            <div class="integration-grid">
+              <div class="integration-box">
+                <h3>Test Live Outbound Webhook</h3>
+                <p class="muted">Compatible with Google Sheets (Apps Script), n8n Webhook node, Zapier Catch Hook, or any CRM endpoint.</p>
+                <div class="webhook-test-row">
+                  <input id="webhookTestUrl" type="url" placeholder="https://hook.your-n8n-or-sheets-url..." />
+                  <select id="webhookEventType">
+                    <option value="lead_qualified">lead_qualified</option>
+                    <option value="resume_screened">resume_screened</option>
+                  </select>
+                  <button id="sendTestWebhookBtn" class="btn btn-primary btn-sm">Send Test</button>
+                </div>
+                <div id="webhookTestResult" class="tiny-meta-line"></div>
+              </div>
+
+              <div class="integration-box">
+                <h3>Ready-to-Use Automation Templates</h3>
+                <p class="muted">Drop directly into n8n or Google Sheets for end-to-end staffing automation.</p>
+                <div class="btn-group">
+                  <a href="/api/integrations/n8n" target="_blank" class="btn btn-secondary btn-sm">Download n8n Workflow JSON</a>
+                  <a href="/api/integrations/sheets-script" target="_blank" class="btn btn-secondary btn-sm">View Google Sheets Script</a>
+                </div>
+              </div>
+            </div>
+
+            <h3 class="mt-16">Recent Webhook Delivery Log</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Event</th>
+                    <th>Record</th>
+                    <th>Status</th>
+                    <th>HTTP</th>
+                    <th>Target / Note</th>
+                  </tr>
+                </thead>
+                <tbody id="webhooksTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PROMPTS & RELIABILITY -->
+      <section id="tab-prompts" class="tab-panel">
+        <div class="card">
+          <div class="card-header wrap-header">
+            <div>
+              <h2>Automated Reliability &amp; Guardrail Suite</h2>
+              <p class="muted">Tests multi-turn memory, Cold/Hot scoring, prompt-injection blocking, JSON repair, and CSV formula-injection defense.</p>
+            </div>
+            <button id="runEvalsBtn" class="btn btn-primary">Run 7 Automated Tests</button>
+          </div>
+
+          <div id="evalSummaryBar" class="eval-summary hidden"></div>
+          <div id="evalResultsGrid" class="eval-grid"></div>
+        </div>
+
+        <div class="prompt-grid mt-16" id="promptsContainer"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 id="settingsTitle">Engine &amp; Integration Settings</h2>
+        <button id="closeSettingsBtn" class="btn btn-ghost btn-sm">&times;</button>
+      </div>
+      <form id="settingsForm" class="stack-form">
+        <label>
+          <span>Groq API Key (in-memory only, never saved to CRM logs)</span>
+          <input id="cfgGroqKey" type="password" placeholder="gsk_... (leave blank for Offline Demo Mode)" autocomplete="off" />
+        </label>
+        <label>
+          <span>Groq Model</span>
+          <select id="cfgGroqModel">
+            <option value="openai/gpt-oss-120b">openai/gpt-oss-120b (Recommended)</option>
+            <option value="openai/gpt-oss-20b">openai/gpt-oss-20b (Fastest)</option>
+            <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b</option>
+          </select>
+        </label>
+        <label class="checkbox-row">
+          <input id="cfgForceDemo" type="checkbox" />
+          <span>Force Offline Demo Mode (useful for walk-in demos with no Wi-Fi)</span>
+        </label>
+        <label>
+          <span>Default Webhook URL (Google Sheets / n8n / Zapier)</span>
+          <input id="cfgWebhookUrl" type="url" placeholder="https://..." />
+        </label>
+        <label>
+          <span>Webhook HMAC Secret (optional, adds X-HireFlow-Signature header)</span>
+          <input id="cfgWebhookSecret" type="password" placeholder="Optional signing secret" autocomplete="off" />
+        </label>
+        <div class="form-actions-right">
+          <button type="button" id="cancelSettingsBtn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

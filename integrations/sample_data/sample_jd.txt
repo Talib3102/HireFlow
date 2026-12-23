@@ -1,0 +1,16 @@
+Role: AI Agent Intern — Staffing Automation
+Company: USES Inspiration Pvt Ltd (Sample JD)
+
+Responsibilities:
+- Build & test AI agents, chatbots, lead qualifiers, and resume screeners.
+- Refine system prompts and enforce reliable structured JSON outputs.
+- Connect AI workflows to CRM, Google Sheets, email, and WhatsApp Cloud API using webhooks.
+- Automate processes using Python (FastAPI), JavaScript, or no-code tools (n8n, Zapier).
+- Test edge cases, malformed inputs, and prompt-injection/hallucination risks.
+
+Required Skills:
+- Python, FastAPI, JavaScript
+- Prompt Engineering & LLMs (Groq / OpenAI)
+- Structured JSON & REST APIs / Webhooks
+- Google Sheets, CRM integration, n8n or Zapier
+- Bonus: WhatsApp Cloud API, Testing / Pytest

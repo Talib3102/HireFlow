@@ -1,0 +1,168 @@
+{
+  "name": "HireFlow AI — Lead Qualifier & Resume Screener Router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hireflow-agent-events",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "node-webhook",
+      "name": "HireFlow Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": false },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "lead_qualified",
+                    "operator": { "type": "string", "operation": "equals" }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Lead Qualified"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": false },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "resume_screened",
+                    "operator": { "type": "string", "operation": "equals" }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Resume Screened"
+            }
+          ]
+        }
+      },
+      "id": "node-switch",
+      "name": "Route Event Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "value": "REPLACE_WITH_GOOGLE_SHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Leads", "mode": "name" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $json.body.data.id }}",
+            "Name": "={{ $json.body.data.name }}",
+            "Company": "={{ $json.body.data.company }}",
+            "Need": "={{ $json.body.data.role_or_service_needed }}",
+            "Volume": "={{ $json.body.data.team_size_or_hiring_volume }}",
+            "Budget": "={{ $json.body.data.budget }}",
+            "Timeline": "={{ $json.body.data.timeline }}",
+            "Email": "={{ $json.body.data.contact_email }}",
+            "Phone": "={{ $json.body.data.contact_phone }}",
+            "Score": "={{ $json.body.data.lead_score }}",
+            "Tier": "={{ $json.body.data.lead_tier }}"
+          }
+        }
+      },
+      "id": "node-sheets-lead",
+      "name": "Append Lead to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [700, 180]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.data.lead_tier }}",
+              "rightValue": "Hot",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ]
+        }
+      },
+      "id": "node-if-hot",
+      "name": "IF Hot Lead",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [940, 180]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "value": "REPLACE_WITH_GOOGLE_SHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Candidates", "mode": "name" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $json.body.data.id }}",
+            "Candidate": "={{ $json.body.data.candidate_name }}",
+            "JobTitle": "={{ $json.body.data.job_title }}",
+            "Email": "={{ $json.body.data.email }}",
+            "Score": "={{ $json.body.data.match_score }}",
+            "Decision": "={{ $json.body.data.decision }}",
+            "MatchedSkills": "={{ ($json.body.data.matched_skills || []).join(', ') }}",
+            "MissingSkills": "={{ ($json.body.data.missing_skills || []).join(', ') }}"
+          }
+        }
+      },
+      "id": "node-sheets-cand",
+      "name": "Append Candidate to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [700, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v20.0/REPLACE_PHONE_NUMBER_ID/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "Bearer REPLACE_WHATSAPP_CLOUD_TOKEN" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body.whatsapp_cloud_payload) }}"
+      },
+      "id": "node-wa",
+      "name": "Send WhatsApp Cloud API Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1160, 160]
+    }
+  ],
+  "connections": {
+    "HireFlow Webhook": {
+      "main": [[{ "node": "Route Event Type", "type": "main", "index": 0 }]]
+    },
+    "Route Event Type": {
+      "main": [
+        [{ "node": "Append Lead to Google Sheets", "type": "main", "index": 0 }],
+        [{ "node": "Append Candidate to Google Sheets", "type": "main", "index": 0 }]
+      ]
+    },
+    "Append Lead to Google Sheets": {
+      "main": [[{ "node": "IF Hot Lead", "type": "main", "index": 0 }]]
+    },
+    "IF Hot Lead": {
+      "main": [[{ "node": "Send WhatsApp Cloud API Message", "type": "main", "index": 0 }], []]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
